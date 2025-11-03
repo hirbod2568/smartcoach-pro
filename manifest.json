@@ -1,0 +1,9 @@
+{
+  "name": "SmartCoach Pro",
+  "short_name": "SmartCoach",
+  "display": "standalone",
+  "start_url": "index.html",
+  "background_color": "#f6faff",
+  "theme_color": "#2563eb",
+  "icons": []
+}

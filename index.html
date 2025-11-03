@@ -1,0 +1,253 @@
+
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SmartCoach Pro — iPad</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SmartCoach">
+<style>
+:root{--bg:#f6faff;--ink:#0b1220;--card:#fff;--line:#e6ecf6;--accent:#2563eb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink);}
+header{position:sticky;top:0;background:#eaf2ff;border-bottom:1px solid #dbe7ff;padding:10px 8px;z-index:9}
+nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+nav button{border:1px solid #dbe7ff;border-radius:999px;background:#fff;padding:8px 12px}
+nav button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+main{max-width:1200px;margin:12px auto;padding:0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.05);padding:14px;margin:10px 0}
+.h1{font-size:20px;font-weight:800} .h2{font-size:18px;font-weight:700}
+.clock{font-size:26px;font-weight:800}
+.progress{height:10px;background:#eef2ff;border-radius:8px;overflow:hidden}
+.progress>span{display:block;height:100%;background:var(--accent);width:0%}
+.hidden{display:none}
+#slideCanvas{width:100%;max-width:960px;border:1px solid var(--line);border-radius:10px;background:#fff}
+#nowbar{position:sticky;bottom:0;background:#ffffffd9;border-top:1px solid var(--line);backdrop-filter:blur(6px);display:flex;gap:8px;align-items:center;padding:8px}
+#cars .passage{font-size:18px;line-height:1.6;background:#fcfdff;border:1px dashed var(--line);padding:12px;border-radius:10px}
+#cars .evidence{background:#fff3cd;box-shadow:inset 0 0 0 2px #ffd56a;border-radius:6px}
+.tip{color:#5d6b87;font-size:12px}
+kbd{background:#f0f5ff;border:1px solid #dbe7ff;border-radius:6px;padding:2px 6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="h1" style="text-align:center">SmartCoach Pro — iPad build</div>
+  <nav>
+    <button data-tab="dash" class="active">Dashboard</button>
+    <button data-tab="plan">Plan</button>
+    <button data-tab="tutor">Tutor</button>
+    <button data-tab="cars">CARS</button>
+    <button data-tab="fr">Français</button>
+    <button data-tab="pages">Pages</button>
+    <button data-tab="video">Video</button>
+    <button data-tab="print">Print</button>
+    <button data-tab="backup">Backup</button>
+  </nav>
+</header>
+
+<main>
+  <section id="dash" class="card">
+    <div class="h2">Install on iPad (PWA)</div>
+    <ol>
+      <li>Host this folder on any static host (GitHub Pages/Netlify) <b>or</b> open via a local HTTPS server.</li>
+      <li>In Safari, open the URL → tap <b>Share</b> → <b>Add to Home Screen</b>.</li>
+      <li>Launch from your Home Screen to use offline and full‑screen.</li>
+    </ol>
+    <div class="progress"><span id="wkbar"></span></div>
+    <div class="tip">Hotkeys: <kbd>S</kbd> start/pause, <kbd>R</kbd> reset.</div>
+  </section>
+
+  <section id="plan" class="card hidden">
+    <div class="h2">Plan</div>
+    <input type="date" id="pdate"> <span id="topic" class="tip"></span>
+    <ol id="steps">
+      <li><label><input type="checkbox" data-step="read"> Read</label> — <span id="readWhat"></span></li>
+      <li><label><input type="checkbox" data-step="practice"> Practice (20–40Q)</label></li>
+      <li><label><input type="checkbox" data-step="cars"> CARS (2–3 passages)</label></li>
+      <li><label><input type="checkbox" data-step="fc"> Flashcards (10–20)</label></li>
+      <li><label><input type="checkbox" data-step="fr"> Français (10–15m)</label></li>
+      <li><label><input type="checkbox" data-step="res"> Research (45–90m)</label></li>
+    </ol>
+    <div>
+      <select id="len"><option>25</option><option>35</option><option>45</option></select>
+      <button id="tStart">Start</button><button id="tPause">Pause</button><button id="tReset">Reset</button>
+      <span id="tClock" class="clock">25:00</span>
+      <button id="exportICS">Export ICS</button>
+    </div>
+  </section>
+
+  <section id="tutor" class="card hidden">
+    <div class="h2">Mini Tutor + SRS (offline)</div>
+    <div><button id="explain">Explain today</button> <button id="five">5 MCQs</button> <button id="srsDue">SRS: Due today</button> <button id="audio">Play audio</button></div>
+    <div id="chat" class="card" style="max-height:340px;overflow:auto"></div>
+    <div class="card">
+      <b>Create flashcard</b><br>
+      <input id="fcFront" placeholder="Front" style="width:100%;margin-top:6px">
+      <textarea id="fcBack" placeholder="Back" style="width:100%;height:80px;margin-top:6px"></textarea>
+      <select id="fcDeck"><option>MCAT</option><option>French</option></select>
+      <button id="addCard">Add</button>
+    </div>
+  </section>
+
+  <section id="cars" class="card hidden">
+    <div class="h2">CARS coach</div>
+    <button id="cLoad">Load sample</button>
+    <button id="cStart">Start 10:00</button><button id="cPause">Pause</button><button id="cReset">Reset</button>
+    <span id="cClock" class="clock">10:00</span>
+    <div class="passage" id="cPassage" style="margin-top:8px;white-space:pre-wrap"></div>
+    <div id="cQs"></div>
+    <div id="cFb" style="margin-top:8px"></div>
+  </section>
+
+  <section id="fr" class="card hidden">
+    <div class="h2">Français — Shadowing</div>
+    <select id="frSel" style="width:100%">
+      <option>Bonjour, je m'appelle ___.</option>
+      <option>Je voudrais un café, s'il vous plaît.</option>
+      <option>Où se trouve la station de métro la plus proche ?</option>
+    </select>
+    <div style="margin-top:6px">
+      <button id="frPlay">Écouter</button> <button id="frToSRS">+ SRS</button>
+    </div>
+  </section>
+
+  <section id="pages" class="card hidden">
+    <div class="h2">Kaplan mapping (2026–2027)</div>
+    <table id="mapTbl"><thead><tr><th>Subject</th><th>Chapter</th><th>Subtopics</th><th>Edition</th><th>PageStart</th><th>PageEnd</th></tr></thead><tbody></tbody></table>
+    <div class="tip">Tap a row and type to edit; use Share → Save to Files to export the page as PDF.</div>
+  </section>
+
+  <section id="video" class="card hidden">
+    <div class="h2">Video Tutor — iPad</div>
+    <p class="tip">Best workflow on iPad: Use the system <b>Screen Recording</b> (Control Center) while you talk and advance slides.</p>
+    <div><button id="genSlides">Generate slides from topic</button> <button id="ttsPreview">AI voice preview</button></div>
+    <canvas id="slideCanvas" width="1280" height="720"></canvas><br>
+    <button id="prevSlide">Prev</button> <button id="nextSlide">Next</button>
+    <div class="tip">If your Safari supports MediaRecorder, you'll also see an <b>Record audio‑only</b> button below.</div>
+    <div style="margin-top:8px"><button id="recAudio" class="hidden">Record audio‑only</button> <button id="stopRec" class="hidden">Stop & download</button> <span id="recStatus" class="tip"></span></div>
+  </section>
+
+  <section id="print" class="card hidden">
+    <div class="h2">Printables</div>
+    <button id="printDaily">Daily A4</button> <button id="printWeekly">Weekly A4</button>
+  </section>
+
+  <section id="backup" class="card hidden">
+    <div class="h2">Backup</div>
+    <button id="bkExp">Export .json</button> <input type="file" id="bkFile" accept=".json"><button id="bkImp">Import</button>
+  </section>
+</main>
+
+<div id="nowbar">
+  <b>Now</b> <span id="nowTopic" class="tip"></span>
+  <button id="nowStart">Start</button> <button id="nowPause">Pause</button> <button id="nowReset">Reset</button>
+  <span id="nowClock" class="clock">25:00</span>
+</div>
+
+<script id="MAP_JSON" type="application/json">[{"Subject": "Biochemistry", "Chapter": "Ch 1 Amino acids, peptides", "Subtopics": "AA classes; pI; peptide bonds; structure", "Edition": "2026-2027", "PageStart": "", "PageEnd": ""}, {"Subject": "Biology", "Chapter": "Ch 1 The Cell", "Subtopics": "cell theory; organelles; membranes", "Edition": "2026-2027", "PageStart": "", "PageEnd": ""}, {"Subject": "Physics & Math", "Chapter": "Ch 1 Kinematics and Dynamics", "Subtopics": "vectors; motion; forces", "Edition": "2026-2027", "PageStart": "", "PageEnd": ""}, {"Subject": "General Chemistry", "Chapter": "Ch 1 Atomic Structure", "Subtopics": "subatomic; quantum numbers", "Edition": "2026-2027", "PageStart": "", "PageEnd": ""}, {"Subject": "CARS", "Chapter": "Ch 1 About CARS", "Subtopics": "timing; passage structure", "Edition": "2026-2027", "PageStart": "", "PageEnd": ""}]</script>
+<script id="PLAN_JSON" type="application/json">{"start": "2025-11-03", "end": "2026-01-09", "daily_readings": {"2025-11-03": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-11-04": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-11-05": "CARS Ch 1 About CARS + Mixed review", "2025-11-06": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-11-07": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-11-08": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-11-09": "CARS Ch 1 About CARS + Mixed review", "2025-11-10": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-11-11": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-11-12": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-11-13": "CARS Ch 1 About CARS + Mixed review", "2025-11-14": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-11-15": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-11-16": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-11-17": "CARS Ch 1 About CARS + Mixed review", "2025-11-18": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-11-19": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-11-20": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-11-21": "CARS Ch 1 About CARS + Mixed review", "2025-11-22": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-11-23": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-11-24": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-11-25": "CARS Ch 1 About CARS + Mixed review", "2025-11-26": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-11-27": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-11-28": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-11-29": "CARS Ch 1 About CARS + Mixed review", "2025-11-30": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-01": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-02": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-12-03": "CARS Ch 1 About CARS + Mixed review", "2025-12-04": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-05": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-06": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-12-07": "CARS Ch 1 About CARS + Mixed review", "2025-12-08": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-09": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-10": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-12-11": "CARS Ch 1 About CARS + Mixed review", "2025-12-12": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-13": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-14": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-12-15": "CARS Ch 1 About CARS + Mixed review", "2025-12-16": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-17": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-18": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-12-19": "CARS Ch 1 About CARS + Mixed review", "2025-12-20": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-21": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-22": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-12-23": "CARS Ch 1 About CARS + Mixed review", "2025-12-24": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-25": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-26": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-12-27": "CARS Ch 1 About CARS + Mixed review", "2025-12-28": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-29": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2025-12-30": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2025-12-31": "CARS Ch 1 About CARS + Mixed review", "2026-01-01": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2026-01-02": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2026-01-03": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2026-01-04": "CARS Ch 1 About CARS + Mixed review", "2026-01-05": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2026-01-06": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell", "2026-01-07": "Physics/Math Ch 1 Kinematics and Dynamics + General Chem Ch 1 Atomic Structure", "2026-01-08": "CARS Ch 1 About CARS + Mixed review", "2026-01-09": "Biochemistry Ch 1 Amino acids, peptides + Biology Ch 1 The Cell"}}</script>
+<script id="MCQ_JSON" type="application/json">{"Biochemistry Ch 1": [{"q": "At pH > pI, an amino acid carries net __ charge.", "a": ["positive", "negative", "zero", "unknown"], "c": 1, "r": "Above pI the deprotonated form dominates \u2192 net negative."}, {"q": "Peptide bond formation is a __ reaction.", "a": ["condensation", "hydrolysis", "oxidation", "addition"], "c": 0, "r": "Loss of water to form an amide link."}], "generic": [{"q": "CARS main idea asks for the __.", "a": ["central claim", "definition", "author bio", "detail"], "c": 0, "r": "Capture the thesis of the passage."}]}</script>
+<script id="CARS_JSON" type="application/json">{"text": "Engineers borrow metaphors to grasp complexity. A bridge 'breathes' in wind; a circuit 'faints' under load. Good metaphors map to measurements\u2014oscillation, thresholds, saturation\u2014and help pose testable questions, so long as they never replace the measurements themselves.", "questions": [{"q": "Main claim?", "a": ["Metaphors help if tied to data", "Metaphors are bad", "Numbers are optional", "Metaphors equal models"], "c": 0, "r": "Use them only when mapped to measurement.", "evidence": "map to measurements"}, {"q": "'Breathes' implies:", "a": ["oscillation", "life", "heating", "diffusion"], "c": 0, "r": "Periodic motion.", "evidence": "breathes in wind"}]}</script>
+<script id="EQU_JSON" type="application/json">{"Physics": [{"name": "Kinematics", "eq": "v=v0+at; x=x0+v0t+\u00bdat\u00b2; v\u00b2=v0\u00b2+2a\u0394x"}]}</script>
+<script id="LAB_JSON" type="application/json">[{"name": "Chromatography", "tips": ["Polar stationary phase \u2192 more polar compounds travel less (lower Rf)."]}]</script>
+
+<script>
+const MAP=JSON.parse(document.getElementById('MAP_JSON').textContent);
+const PLAN=JSON.parse(document.getElementById('PLAN_JSON').textContent);
+const MCQ=JSON.parse(document.getElementById('MCQ_JSON').textContent);
+const CARS=JSON.parse(document.getElementById('CARS_JSON').textContent);
+const EQU=JSON.parse(document.getElementById('EQU_JSON').textContent);
+const LAB=JSON.parse(document.getElementById('LAB_JSON').textContent);
+const $=q=>document.querySelector(q), $$=q=>document.querySelectorAll(q);
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+// Nav
+$$('nav button').forEach(b=> b.onclick=()=>{
+  $$('nav button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+  ['dash','plan','tutor','cars','fr','pages','video','print','backup'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  document.getElementById(b.dataset.tab).classList.remove('hidden');
+});
+
+// Week bar
+let today=new Date(); function fmt(d){return d.toISOString().slice(0,10)}
+function dayProgress(d){ const keys=['read','practice','cars','fc','fr','res']; let n=0; keys.forEach(k=>{ if(localStorage.getItem(fmt(d)+':step:'+k)=='1') n++;}); return n/keys.length; }
+function refreshWeek(){ const dow=(today.getDay()+6)%7; const mon=new Date(today); mon.setDate(today.getDate()-dow); let sum=0; for(let i=0;i<7;i++){ const d=new Date(mon); d.setDate(mon.getDate()+i); sum+=dayProgress(d);} $('#wkbar').style.width=Math.round(100*sum/7)+'%'; }
+refreshWeek();
+
+// Plan
+function loadDay(d){ today=d; $('#pdate').value=fmt(d); const topic=PLAN.daily_readings[fmt(d)]||'Study'; $('#topic').textContent=' Today: '+topic; $('#readWhat').textContent=topic; $('#nowTopic').textContent=' '+topic; $$('[data-step]').forEach(cb=>{ const k=fmt(d)+':step:'+cb.dataset.step; cb.checked=localStorage.getItem(k)=='1'; cb.onchange=()=>{ localStorage.setItem(k,cb.checked?'1':'0'); refreshWeek(); }; }); }
+$('#pdate').onchange=()=>loadDay(new Date($('#pdate').value)); loadDay(today);
+
+let t=null,rem=1500; function draw(){ const m=String(Math.floor(rem/60)).padStart(2,'0'), s=String(rem%60).padStart(2,'0'); $('#tClock').textContent=m+':'+s; $('#nowClock').textContent=m+':'+s;}
+function startTimer(){ rem=parseInt($('#len').value||'25')*60; draw(); clearInterval(t); t=setInterval(()=>{ rem--; draw(); if(rem<=0) clearInterval(t); },1000); }
+$('#tStart').onclick=startTimer; $('#tPause').onclick=()=>clearInterval(t); $('#tReset').onclick=()=>{ clearInterval(t); rem=parseInt($('#len').value||'25')*60; draw();}; draw();
+$('#nowStart').onclick=startTimer; $('#nowPause').onclick=()=>clearInterval(t); $('#nowReset').onclick=()=>{ clearInterval(t); rem=parseInt($('#len').value||'25')*60; draw(); };
+
+// ICS
+function download(name,text){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'})); a.download=name; a.click(); }
+$('#exportICS').onclick=()=>{ let ics='BEGIN:VCALENDAR\\nVERSION:2.0\\n'; const d0=new Date(PLAN.start), d1=new Date(PLAN.end); for(let d=new Date(d0); d<=d1; d.setDate(d.getDate()+1)){ const iso=fmt(d); const topic=PLAN.daily_readings[iso]; if(!topic) continue; const blocks=[['Study AM: '+topic,8,12],['Study PM: '+topic,13,17]]; blocks.forEach(([title,h1,h2])=>{ ics+='BEGIN:VEVENT\\nSUMMARY:'+title+'\\nDTSTART:'+iso.replace(/-/g,'')+'T'+String(h1).padStart(2,'0')+'0000\\nDTEND:'+iso.replace(/-/g,'')+'T'+String(h2).padStart(2,'0')+'0000\\nEND:VEVENT\\n'; }); } ics+='END:VCALENDAR\\n'; download('SmartCoach_Plan.ics',ics); };
+
+// Tutor + SRS
+function addChat(s){ const d=document.createElement('div'); d.className='card'; d.textContent=s; $('#chat').appendChild(d); $('#chat').scrollTop=$('#chat').scrollHeight; }
+function findHit(topic){ return MAP.find(r => (topic.toLowerCase()).includes((r.Subject+' '+r.Chapter).toLowerCase())); }
+function mkLesson(){ const topic=PLAN.daily_readings[fmt(today)]||'Study'; const h=findHit(topic); if(h) return `Today: ${h.Subject} — ${h.Chapter}\\nLearn: ${h.Subtopics}\\nPractice: 20–30Q and log 3 mistakes.`; return 'Outline → key terms, 3 equations, 20Q drill.'; }
+$('#explain').onclick=()=> addChat(mkLesson());
+$('#five').onclick=()=>{ const topic=PLAN.daily_readings[fmt(today)]||''; const key=/Biochemistry Ch 1/.test(topic)?'Biochemistry Ch 1':'generic'; const qs=(MCQ[key]||MCQ['generic']).slice(0,5); addChat('5 MCQs:'); qs.forEach((q,i)=> addChat('Q'+(i+1)+') '+q.q+' → '+q.a[q.c]+' — '+q.r)); };
+function speak(s){ const u=new SpeechSynthesisUtterance(s); const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('en'))||null; if(v){u.voice=v;u.lang=v.lang;} u.rate=0.95; speechSynthesis.speak(u); }
+$('#audio').onclick=()=> speak(mkLesson());
+
+// SRS
+function srsLoad(){ return JSON.parse(localStorage.getItem('srs')||'[]'); } function srsSave(a){ localStorage.setItem('srs',JSON.stringify(a)); }
+function srsAdd(front,back,deck='MCAT'){ const a=srsLoad(); a.push({id:Date.now().toString(36),front,back,deck,ef:2.5,interval:0,due:fmt(new Date()),reps:0,lapses:0}); srsSave(a); }
+$('#addCard').onclick=()=>{ const f=$('#fcFront').value.trim(), b=$('#fcBack').value.trim(), deck=$('#fcDeck').value; if(!f||!b) return alert('Fill both'); srsAdd(f,b,deck); $('#fcFront').value=''; $('#fcBack').value=''; alert('Added.'); };
+$('#srsDue').onclick=()=>{ const due=srsLoad().filter(c=>c.due<=fmt(new Date())); if(!due.length) return addChat('No cards due.'); due.slice(0,10).forEach(c=>{ addChat('Card: '+c.front); prompt('Press OK to reveal…'); addChat('Ans: '+c.back); let q=parseInt(prompt('Grade 0–5 (2=again, 3=hard, 4=good, 5=easy):')||'3',10); if(isNaN(q)) q=3; // update
+  function upd(card,q){ let ef=card.ef+(0.1-(5-q)*(0.08+(5-q)*0.02)); if(ef<1.3) ef=1.3; card.ef=ef; if(q>=3){ card.reps++; if(card.interval==0) card.interval=1; else if(card.interval==1) card.interval=6; else card.interval=Math.round(card.interval*ef);} else { card.reps=0; card.lapses++; card.interval=1; } const d=new Date(); d.setDate(d.getDate()+card.interval); card.due=fmt(d); return card; }
+  const a=srsLoad(); const i=a.findIndex(x=>x.id===c.id); if(i>=0){ a[i]=upd(a[i],q); srsSave(a); } }); };
+
+// CARS
+let ct=null,crem=600; function drawC(){ const m=String(Math.floor(crem/60)).padStart(2,'0'), s=String(crem%60).padStart(2,'0'); $('#cClock').textContent=m+':'+s;} drawC();
+$('#cStart').onclick=()=>{ clearInterval(ct); crem=600; drawC(); ct=setInterval(()=>{ crem--; drawC(); if(crem<=0) clearInterval(ct); },1000); }; $('#cPause').onclick=()=>clearInterval(ct); $('#cReset').onclick=()=>{ clearInterval(ct); crem=600; drawC(); };
+$('#cLoad').onclick=()=> showCars(CARS);
+function showCars(js){ $('#cPassage').textContent=js.text; $('#cQs').innerHTML=js.questions.map((q,i)=>`<div class='card'><b>Q${i+1}.</b> ${q.q}<br>${q.a.map((o,j)=>`<label><input type='radio' name='cq${i}' value='${j}'> ${j+1}. ${o}</label>`).join(' ')} <button data-e='${i}' class='evBtn'>Show evidence</button></div>`).join(''); $('#cFb').innerHTML=''; $('#cQs').querySelectorAll('.evBtn').forEach(btn=> btn.onclick=()=> highlightEvidence(parseInt(btn.dataset.e))); const b=document.createElement('button'); b.textContent='Check answers'; b.onclick=()=>{ let s=0,out=[]; js.questions.forEach((q,i)=>{ const r=document.querySelector(`input[name='cq${i}']:checked`); const ok=r&&parseInt(r.value)===q.c; if(ok) s++; else srsAdd('CARS Q'+(i+1)+': '+q.q,'Correct: '+q.a[q.c]+'\\nWhy: '+q.r+'\\nEvidence: '+q.evidence,'MCAT'); out.push('Q'+(i+1)+': '+(ok?'✅':'❌')+' — '+q.a[q.c]+'; '+q.r); }); $('#cFb').innerHTML='Score '+s+'/'+js.questions.length+'<br>'+out.join('<br>'); }; $('#cFb').appendChild(b); }
+function highlightEvidence(i){ const ev=CARS.questions[i].evidence; if(!ev) return; const text=CARS.text; const idx=text.toLowerCase().indexOf(ev.toLowerCase()); if(idx<0) return; const before=text.slice(0,idx), mid=text.slice(idx,idx+ev.length), after=text.slice(idx+ev.length); $('#cPassage').innerHTML=`<span>${before}</span><span class='evidence'>${mid}</span><span>${after}</span>`; }
+
+// French
+$('#frPlay').onclick=()=>{ const u=new SpeechSynthesisUtterance($('#frSel').value); const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('fr')); if(v){u.voice=v;u.lang=v.lang;} u.rate=0.95; speechSynthesis.speak(u); };
+$('#frToSRS').onclick=()=> srsAdd($('#frSel').value,'Traduction/usage','French');
+
+// Pages
+(function renderMap(){ const body=document.querySelector('#mapTbl tbody'); mapping=JSON.parse(document.getElementById('MAP_JSON').textContent); mapping.forEach(r=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td contenteditable>${r.Subject}</td><td contenteditable>${r.Chapter}</td><td contenteditable>${r.Subtopics}</td><td>${r.Edition}</td><td contenteditable>${r.PageStart||''}</td><td contenteditable>${r.PageEnd||''}</td>`; body.appendChild(tr); }); })();
+
+// Video — slides & audio-only fallback
+let slides=['SmartCoach — iPad','Key ideas','Equations','Pitfalls']; function drawSlide(){ const cv=$('#slideCanvas'); const ctx=cv.getContext('2d'); ctx.clearRect(0,0,cv.width,cv.height); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height); ctx.fillStyle='#0b1220'; ctx.font='bold 44px Inter, system-ui, sans-serif'; ctx.fillText(slides[0],40,90); ctx.font='28px Inter, system-ui, sans-serif'; for(let i=1;i<Math.min(10,slides.length);i++){ ctx.fillText('• '+slides[i],60,140+i*50); } }
+drawSlide();
+function slidesFromTopic(){ const t=PLAN.daily_readings[fmt(today)]||'Study'; const hit = mapping.find(r=> (t.toLowerCase()).includes((r.Subject+' '+r.Chapter).toLowerCase())); let bullet = hit? (hit.Subtopics||'Key ideas').split(';').map(s=>s.trim()).filter(Boolean) : ['Key ideas','3 equations','Common pitfalls']; slides=[ hit? (hit.Subject+' — '+hit.Chapter): t, ...bullet ]; drawSlide(); }
+$('#genSlides').onclick=slidesFromTopic; $('#prevSlide').onclick=()=>{ slides.unshift(slides.pop()); drawSlide(); }; $('#nextSlide').onclick=()=>{ slides.push(slides.shift()); drawSlide(); };
+$('#ttsPreview').onclick=()=>{ const u=new SpeechSynthesisUtterance(slides.join('. ')); const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('en')); if(v){u.voice=v;u.lang=v.lang;} u.rate=0.95; speechSynthesis.speak(u); };
+
+// Audio-only recording if supported
+let micStream=null, rec=null, chunks=[];
+const canRec = typeof MediaRecorder!=='undefined';
+if(canRec){ $('#recAudio').classList.remove('hidden'); $('#stopRec').classList.remove('hidden'); }
+$('#recAudio').onclick=async()=>{ try{ micStream = await navigator.mediaDevices.getUserMedia({audio:true}); chunks=[]; const mime = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : 'audio/webm'; rec = new MediaRecorder(micStream,{mimeType:mime}); rec.ondataavailable=e=>{ if(e.data.size>0) chunks.push(e.data); }; rec.onstop=()=>{ const blob=new Blob(chunks,{type:mime}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='narration_'+fmt(new Date())+(mime=='audio/mp4'?'.m4a':'.webm'); a.click(); $('#recStatus').textContent='Saved audio.'; }; rec.start(); $('#recStatus').textContent='Recording narration…'; }catch(e){ $('#recStatus').textContent='Mic permission blocked.'; } };
+$('#stopRec').onclick=()=>{ if(rec && rec.state==='recording'){ rec.stop(); } if(micStream){ micStream.getTracks().forEach(t=>t.stop()); } };
+
+// Printables (A4 landscape)
+function openPrint(html){ const w=window.open('','Print','width=1200'); w.document.write(html); w.document.close(); setTimeout(()=>w.print(),300); }
+function cssA4(){ return `<style>@page{size:A4 landscape;margin:10mm}body{font-family:Inter,Arial,sans-serif;color:#0b1220}h1{font-size:20px;margin:0 0 6px}section{border:1px solid #ccd7ee;border-radius:10px;padding:10px;margin:8px 0;background:#f7fbff}</style>`; }
+$('#printDaily').onclick=()=>{ const d=$('#pdate').value||fmt(today); const topic=PLAN.daily_readings[d]||'Study'; const html = `${cssA4()}<h1>${d} — Daily Planner</h1><section><b>Today’s Focus:</b> ${topic}</section><section><b>Time Blocks</b><div>AM (8–12): ________</div><div>PM (1–5): ________</div></section><section><b>Checklist</b><div>☐ Read ☐ Practice ☐ CARS ☐ Flashcards ☐ Français ☐ Research</div></section><section><b>Notes</b><div style='height:120mm;border:1px solid #ccd7ee;border-radius:8px'></div></section>`; openPrint(html); };
+$('#printWeekly').onclick=()=>{ const d=new Date($('#pdate').value||fmt(today)); const dow=(d.getDay()+6)%7; const mon=new Date(d); mon.setDate(d.getDate()-dow); let rows=''; for(let i=0;i<7;i++){ const dd=new Date(mon); dd.setDate(mon.getDate()+i); const iso=fmt(dd); rows+=`<tr><td>${iso}</td><td>${PLAN.daily_readings[iso]||''}</td><td>Progress ____%</td></tr>`;} const html=`${cssA4()}<h1>Weekly Board</h1><section><table style='width:100%;border-collapse:collapse'><tr><th>Date</th><th>Topic</th><th>Progress</th></tr>${rows}</table></section>`; openPrint(html); };
+
+// Backup
+$('#bkExp').onclick=()=>{ const data={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); data[k]=localStorage.getItem(k);} download('coach_backup.json',JSON.stringify(data,null,2)); };
+$('#bkImp').onclick=()=>{ const f=$('#bkFile').files[0]; if(!f) return alert('Choose file'); const r=new FileReader(); r.onload=()=>{ try{ const js=JSON.parse(r.result); Object.keys(js).forEach(k=>localStorage.setItem(k,js[k])); alert('Imported. Reload.'); location.reload(); }catch(e){ alert('Invalid file'); } }; r.readAsText(f); };
+
+// PWA cache (works when served via http/https; not for file://)
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+
+</body>
+</html>
